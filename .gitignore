@@ -1,0 +1,6 @@
+problems
+__pycache__
+venv
+.env
+logs.txt
+dist

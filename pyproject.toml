@@ -1,0 +1,21 @@
+[project]
+name = "leetcode-sync-cli"
+version = "0.1.1"
+description = "CLI tool to sync LeetCode submissions into structured Git repository"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{ name = "Narendran Murali", email = "narendranmurali2001@gmail.com" }]
+requires-python = ">=3.9"
+
+dependencies = [
+    "requests",
+    "click",
+    "python-dotenv"
+]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/leetcode-sync-cli"
+Repository = "https://github.com/yourusername/leetcode-sync-cli"
+
+[project.scripts]
+leetcode-sync = "leetcode_sync.cli:main"
