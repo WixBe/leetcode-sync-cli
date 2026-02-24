@@ -3,7 +3,7 @@ import os
 import time
 from config import HEADERS, GRAPHQL_URL
 from utils import format_problem_folder, create_folder, get_file_extension
-from queries import SUBMISSION_LIST_QUERY, SUBMISSION_DETAIL_QUERY
+from leetcode_sync.queries import SUBMISSION_LIST_QUERY, SUBMISSION_DETAIL_QUERY, DIFFICULTY_QUERY
 
 BASE_DIR = "problems"
 LIMIT = 20 # per request
@@ -71,6 +71,62 @@ def fetch_submission_code(submission_id):
 
     return detail.get("code")
 
+def fetch_difficulty(slug):
+    response = requests.post(
+        GRAPHQL_URL,
+        json={
+            "query": DIFFICULTY_QUERY,
+            "variables": {"titleSlug": slug}
+        },
+        headers=HEADERS
+    )
+
+    if response.status_code != 200:
+        return "Unknown"
+
+    data = response.json()
+
+    try:
+        return data["data"]["question"]["difficulty"]
+    except:
+        return "Unknown"
+
+def keep_latest_per_language(submissions):
+    submissions.sort(key=lambda x: int(x['timestamp']), reverse=True)
+
+    seen = set()
+    filtered = []
+
+    for sub in submissions:
+        key = f"{sub['titleSlug']}_{sub['lang']}"
+        if key not in seen:
+            seen.add(key)
+            filtered.append(sub)
+
+    print(f"Filtered to {len(filtered)} unique language submissions.")
+    return filtered
+
+def generate_readme(problem_path, title, difficulty, lang):
+    readme_path = os.path.join(problem_path, "README.md")
+
+    if os.path.exists(readme_path):
+        return # Don't overwrite existing README
+    
+    content = f"""# {title}
+
+## Difficulty: 
+{difficulty}
+
+## Language:
+{lang}
+
+## Notes:
+- Add any notes or explanations about your solution here.
+"""
+    with open(readme_path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
 def group_and_save(submissions):
     version_tracker = {}
 
@@ -83,13 +139,17 @@ def group_and_save(submissions):
         version_tracker[key] = version_tracker.get(key, 0) + 1
         version = version_tracker[key]
 
+        difficulty = fetch_difficulty(slug)
+
         folder_path = os.path.join(
             BASE_DIR,
+            difficulty.lower(),
             problem_folder,
             f"version_{version}_{lang.lower()}"
         )
 
         create_folder(folder_path)
+        generate_readme(folder_path, slug, difficulty, lang)
 
         code = fetch_submission_code(sub["id"])
 
@@ -116,5 +176,6 @@ def group_and_save(submissions):
 if __name__ == "__main__":
     create_folder(BASE_DIR)
     submissions = fetch_all_submissions()
+    submissions = keep_latest_per_language(submissions)
     group_and_save(submissions)
     print("✅ Sync complete!")

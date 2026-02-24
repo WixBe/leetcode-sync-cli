@@ -22,3 +22,20 @@ query submissionDetails($id: Int!) {
     }
 }
 """
+
+DIFFICULTY_QUERY = """
+query getProblem($titleSlug: String!) {
+  question(titleSlug: $titleSlug) {
+    difficulty
+  }
+}
+"""
+
+VALIDATE_QUERY = """
+query {
+  userStatus {
+    isSignedIn
+    username
+  }
+}
+"""
